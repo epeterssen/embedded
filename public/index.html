@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embedded systems interview test</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f7f6; --panel: #ffffff; --text: #18211e; --muted: #56635e;
+    --line: #cbd4d0; --accent: #0b6b50; --on-accent: #ffffff;
+    --good: #0b6b50; --good-bg: #e0f2ea; --bad: #a8321f; --bad-bg: #fbe7e2;
+    --code: #e9eeec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121816; --panel: #1b2320; --text: #e6ece9; --muted: #9daca6;
+      --line: #394641; --accent: #5cc9a3; --on-accent: #0c1512;
+      --good: #6bd3ae; --good-bg: #17352b; --bad: #f29a88; --bad-bg: #43221c;
+      --code: #263029;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 1.0625rem/1.55 system-ui, sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; text-wrap: balance; }
+  h2 { font-size: 1.3rem; line-height: 1.4; margin: 0 0 1rem; }
+  h1:focus, h2:focus { outline: none; }
+  p { margin: 0 0 1rem; }
+  .muted { color: var(--muted); }
+  fieldset { border: 0; margin: 1.75rem 0; padding: 0; min-width: 0; }
+  legend { font-weight: 650; padding: 0; margin-bottom: .5rem; }
+  .pick { display: flex; gap: .7rem; align-items: baseline; padding: .4rem 0; cursor: pointer; }
+  .pick .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+  input { accent-color: var(--accent); }
+  code, pre, textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; }
+  code { background: var(--code); padding: .1em .3em; border-radius: 3px; overflow-wrap: anywhere; }
+  pre { background: var(--code); padding: 1rem; border-radius: 6px; overflow-x: auto; line-height: 1.5; margin: 0 0 1.25rem; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: .6rem 1.1rem; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  button.primary:disabled { opacity: .5; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .row { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.5rem; }
+  .status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; color: var(--muted); font-size: .95rem; }
+  progress { width: 100%; height: .4rem; margin: .5rem 0 1.75rem; accent-color: var(--accent); display: block; }
+  .options { display: grid; gap: .6rem; }
+  .options button { text-align: left; padding: .8rem 1rem; }
+  .options button.right { border-color: var(--good); background: var(--good-bg); }
+  .options button.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .mark { display: block; font-size: .88rem; font-weight: 650; }
+  .right .mark, .verdict.good { color: var(--good); }
+  .wrong .mark, .verdict.bad { color: var(--bad); }
+  .explain { margin-top: 1.5rem; }
+  .verdict { font-weight: 650; margin-bottom: .25rem; }
+  textarea { width: 100%; min-height: 11rem; padding: .8rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); resize: vertical; tab-size: 4; }
+  table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; }
+  th, td { text-align: left; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  th:last-child, td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .missed { padding-left: 1.3rem; }
+  .missed li { margin-bottom: 1rem; }
+</style>
+</head>
+<body>
+<main id="app"><noscript>This test needs JavaScript.</noscript></main>
+<script src="questions.js"></script>
+<script>
+"use strict";
+const app = document.getElementById("app");
+const topics = [...new Set(QUESTIONS.map(q => q.topic))];
+let run = null; // { list, index, results, practice }
+
+function el(tag, props = {}, ...kids) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+}
+
+// Turns `code` spans into <code> without using innerHTML.
+function rich(tag, text, props) {
+  const node = el(tag, props);
+  text.split("`").forEach((part, i) => {
+    if (part) node.append(i % 2 ? el("code", { textContent: part }) : part);
+  });
+  return node;
+}
+
+function shuffle(items) {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function show(...nodes) {
+  app.replaceChildren(...nodes);
+  const heading = app.querySelector("h1, h2");
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  scrollTo(0, 0);
+}
+
+function start(list, practice) {
+  run = { list: shuffle(list), index: 0, results: [], practice };
+  showQuestion();
+}
+
+function showSetup() {
+  const topicBoxes = topics.map(t => el("input", { type: "checkbox", value: t, checked: true }));
+  const practice = el("input", { type: "radio", name: "mode", checked: true });
+  const exam = el("input", { type: "radio", name: "mode" });
+  const go = el("button", { type: "submit", className: "primary" });
+
+  const chosen = () => {
+    const on = new Set(topicBoxes.filter(b => b.checked).map(b => b.value));
+    return QUESTIONS.filter(q => on.has(q.topic));
+  };
+  const update = () => {
+    const n = chosen().length;
+    go.disabled = !n;
+    go.textContent = n ? `Start ${n} questions` : "Choose a topic";
+  };
+
+  const form = el("form", {
+    onchange: update,
+    onsubmit(e) { e.preventDefault(); start(chosen(), practice.checked); },
+  },
+    el("fieldset", {}, el("legend", { textContent: "Topics" }),
+      ...topicBoxes.map(b => el("label", { className: "pick" }, b, b.value,
+        el("span", { className: "n", textContent: QUESTIONS.filter(q => q.topic === b.value).length })))),
+    el("fieldset", {}, el("legend", { textContent: "Feedback" }),
+      el("label", { className: "pick" }, practice, "Explain each answer as I go"),
+      el("label", { className: "pick" }, exam, "Save the answers for the end")),
+    go);
+  update();
+
+  show(
+    el("h1", { textContent: "Embedded systems interview test" }),
+    el("p", { className: "muted", textContent: "Multiple choice questions are graded for you. For written questions, you compare your answer with a model answer and grade yourself." }),
+    form);
+}
+
+function record(q, correct, given) {
+  run.results.push({ q, correct, given });
+}
+
+function next() {
+  run.index++;
+  run.index < run.list.length ? showQuestion() : showResults();
+}
+
+function nextButton() {
+  const last = run.index === run.list.length - 1;
+  return el("button", { className: "primary", textContent: last ? "See results" : "Next question", onclick: next });
+}
+
+function modelAnswer(q) {
+  const box = el("div");
+  if (q.answer) box.append(rich("p", q.answer));
+  if (q.answerCode) box.append(el("pre", { textContent: q.answerCode }));
+  box.append(el("p", { className: "verdict", textContent: "A strong answer covers:" }),
+    el("ul", {}, ...q.points.map(p => rich("li", p))));
+  return box;
+}
+
+function showQuestion() {
+  const q = run.list[run.index];
+  const body = el("div");
+  show(
+    el("div", { className: "status" },
+      el("span", { textContent: q.topic }),
+      el("span", { textContent: `Question ${run.index + 1} of ${run.list.length}` })),
+    el("progress", { max: run.list.length, value: run.index, ariaLabel: "Test progress" }),
+    rich("h2", q.q),
+    ...(q.code ? [el("pre", { textContent: q.code })] : []),
+    body,
+    el("div", { className: "row" },
+      el("button", { textContent: "End test", onclick: () => run.results.length ? showResults() : showSetup() })));
+  q.options ? choice(q, body) : written(q, body);
+}
+
+function choice(q, body) {
+  const buttons = shuffle(q.options).map(text => {
+    const b = rich("button", text, { type: "button" });
+    b.onclick = () => {
+      const correct = text === q.options[0];
+      record(q, correct, text);
+      if (!run.practice) return next();
+      buttons.forEach(o => { o.button.disabled = true; });
+      const mark = (o, cls, label) => {
+        o.button.classList.add(cls);
+        o.button.append(el("span", { className: "mark", textContent: label }));
+      };
+      mark(buttons.find(o => o.text === q.options[0]), "right", "Correct answer");
+      if (!correct) mark(buttons.find(o => o.text === text), "wrong", "Your answer");
+      const button = nextButton();
+      body.append(el("div", { className: "explain" },
+        el("p", { className: "verdict " + (correct ? "good" : "bad"), textContent: correct ? "Correct" : "Not quite" }),
+        rich("p", q.why), button));
+      button.focus();
+    };
+    return { text, button: b };
+  });
+  body.append(el("div", { className: "options" }, ...buttons.map(o => o.button)));
+}
+
+function written(q, body) {
+  const input = el("textarea", { ariaLabel: "Your answer", placeholder: "Write your answer, or say it out loud", spellcheck: false });
+  const reveal = el("button", { className: "primary", textContent: "Show model answer" });
+  const row = el("div", { className: "row" }, reveal);
+  reveal.onclick = () => {
+    const grade = ok => () => { record(q, ok, input.value.trim()); next(); };
+    const yes = el("button", { textContent: "I covered it", onclick: grade(true) });
+    row.replaceWith(el("div", { className: "explain" }, modelAnswer(q),
+      el("div", { className: "row" }, yes, el("button", { textContent: "I need to review this", onclick: grade(false) }))));
+    yes.focus({ preventScroll: true });
+  };
+  body.append(input, row);
+}
+
+function showResults() {
+  const { results, practice } = run;
+  const right = results.filter(r => r.correct).length;
+  const missed = results.filter(r => !r.correct);
+  const rows = topics.map(t => [t, results.filter(r => r.q.topic === t)]).filter(([, r]) => r.length);
+
+  show(
+    el("h1", { textContent: `${right} of ${results.length} correct (${Math.round(100 * right / results.length)}%)` }),
+    el("table", {},
+      el("thead", {}, el("tr", {}, el("th", { textContent: "Topic" }), el("th", { textContent: "Correct" }))),
+      el("tbody", {}, ...rows.map(([t, r]) => el("tr", {},
+        el("td", { textContent: t }),
+        el("td", { textContent: `${r.filter(x => x.correct).length} / ${r.length}` }))))),
+    ...(missed.length ? [
+      el("h2", { textContent: "Questions to review" }),
+      el("ol", { className: "missed" }, ...missed.map(({ q, given }) => {
+        const item = el("li", {}, rich("p", q.q));
+        if (q.code) item.append(el("pre", { textContent: q.code }));
+        if (q.options) item.append(
+          rich("p", "Your answer: " + given, { className: "muted" }),
+          rich("p", "Correct answer: " + q.options[0]),
+          rich("p", q.why));
+        else {
+          if (given) item.append(el("p", { className: "muted", textContent: "Your answer:" }), el("pre", { textContent: given }));
+          item.append(modelAnswer(q));
+        }
+        return item;
+      })),
+    ] : [el("p", { textContent: "Nothing to review." })]),
+    el("div", { className: "row" },
+      ...(missed.length ? [el("button", { className: "primary", textContent: `Retry ${missed.length} missed`, onclick: () => start(missed.map(r => r.q), practice) })] : []),
+      el("button", { textContent: "New test", onclick: showSetup })));
+}
+
+showSetup();
+</script>
+</body>
+</html>
